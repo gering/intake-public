@@ -5,7 +5,7 @@
   "description": "Locked Bitwarden CLI dependencies for the vault image",
   "license": "MIT",
   "dependencies": {
-    "@bitwarden/cli": "2026.11.0"
+    "@bitwarden/cli": "2026.11.1"
   },
   "overrides": {
     "@bitwarden/cli": {
