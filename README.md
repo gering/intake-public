@@ -287,9 +287,9 @@ an actual item POST: **every such error is ambiguous unless pre-delivery is
 proven**. Examples include timeout after send, reset after connection/flush,
 malformed or invalid 2xx response (including a missing item ID), oversized
 response, and any non-2xx response, including **HTTP 4xx/400** or 5xx. The pinned
-CLI's [`createWithServer` error handler](https://github.com/bitwarden/clients/blob/cli-v2026.10.0/apps/cli/src/vault/create.command.ts)
+CLI's [`createWithServer` error handler](https://github.com/bitwarden/clients/blob/cli-v2026.10.1/apps/cli/src/vault/create.command.ts)
 converts caught failures to `Response.error`, and
-[`bw serve` maps failed command responses to HTTP 400](https://github.com/bitwarden/clients/blob/cli-v2026.10.0/apps/cli/src/oss-serve-configurator.ts#L451-L461).
+[`bw serve` maps failed command responses to HTTP 400](https://github.com/bitwarden/clients/blob/cli-v2026.10.1/apps/cli/src/oss-serve-configurator.ts#L451-L461).
 An HTTP 4xx response therefore does **not** prove that no item was written and
 must not terminal-fail an actual item POST. These errors become `unknown`, retain
 envelope/key, and are not immediately re-POSTed. Adapter validation that fails
@@ -364,13 +364,13 @@ and decryption failures remain terminal, not transient vault failures.
 unknown-resolution lookup unconditionally performs `POST /sync`, even when
 `BW_SYNC_BEFORE_WRITE=false`, then
 `GET /list/object/items?collectionId=<configured collection id>` **without a
-`search` parameter**. The pinned CLI 2026.10.0's
-[`searchCiphersBasic`](https://github.com/bitwarden/clients/blob/cli-v2026.10.0/libs/common/src/vault/services/search.service.ts#L104-L167)
+`search` parameter**. The pinned CLI 2026.10.1's
+[`searchCiphersBasic`](https://github.com/bitwarden/clients/blob/cli-v2026.10.1/libs/common/src/vault/services/search.service.ts#L108-L171)
 does not search custom fields; a ticket-ID search could miss an existing marker.
 The pinned CLI's successful list response is
 `{"success":true,"data":{"object":"list","data":[...]}}`, as defined by
-[`ListResponse`](https://github.com/bitwarden/clients/blob/cli-v2026.10.0/apps/cli/src/models/response/list.response.ts#L3-L10)
-and [`Response.success`](https://github.com/bitwarden/clients/blob/cli-v2026.10.0/apps/cli/src/models/response.ts#L60-L65).
+[`ListResponse`](https://github.com/bitwarden/clients/blob/cli-v2026.10.1/apps/cli/src/models/response/list.response.ts#L3-L10)
+and [`Response.success`](https://github.com/bitwarden/clients/blob/cli-v2026.10.1/apps/cli/src/models/response.ts#L60-L65).
 The adapter filters the listing strictly in memory: `organizationId` must match,
 `collectionIds` must include the configured collection, at least one ticket marker
 must equal the exact ticket ID, and at least one fingerprint field must exist with
@@ -574,12 +574,12 @@ Use a Linux Docker Engine with Compose v2 or newer, local named-volume storage
 suitable for SQLite WAL, and an existing trusted HTTPS tunnel connector. This
 stack can run next to an existing Vaultwarden server; it does not deploy or expose
 the vault server itself. The images pin Node `22.23.5-bookworm-slim` by digest and
-`@bitwarden/cli@2026.10.0`. The bw build installs from committed
+`@bitwarden/cli@2026.10.1`. The bw build installs from committed
 `docker/bw/package.json` and `package-lock.json` with
 `npm ci --omit=dev --ignore-scripts`, including integrity-locked transitive
 dependencies; it copies the complete installed tree into the runtime image.
 The pinned CLI tree has no native addons; its only dependency lifecycle script
-prints a core-js banner. The locked app dependency `better-sqlite3` 13.0.3 bundles
+prints a core-js banner. The locked app dependency `better-sqlite3` 13.2.0 bundles
 Linux x64/arm64 glibc prebuilds using Node-API 10, compatible with the pinned Node
 22 and Bookworm runtime. It has no explicit `install` script or `prebuild-install`
 download, but its `binding.gyp` triggers npm's implicit `node-gyp rebuild` install
@@ -593,16 +593,17 @@ the lockfile or base image. No credentials are build arguments or image contents
 `node_modules`, but retains the bw manifests.
 
 A lockfile provides reproducibility, not a clean security audit. The pinned
-CLI 2026.10.0 still requests `multer` 2.3.0, `node-forge` 1.4.0 and, through
-`inquirer`/`external-editor`, `tmp` 0.0.33. `docker/bw/package.json` retains
-targeted npm `overrides` for the fixable findings:
+CLI 2026.11.1 still requests `multer` 2.4.0, `node-forge` 1.4.0 and, through
+`inquirer`/`external-editor`, `tmp` 0.0.33, and through `jsdom`, `ws` `^8.18.0`
+(lockfile 8.22.0). `docker/bw/package.json` retains targeted npm `overrides`
+for the fixable findings:
 
 - `multer` 2.3.0 → 2.5.0, scoped to `@bitwarden/cli` (same major; the CLI and
   `@koa/multer` use the unchanged public API). The override also applies to
   `@koa/multer`'s shared dependency and removes the moderate `multer` advisory
   and the high one fixed in 2.5.0
   ([GHSA-q7qp-rjg7-q26m](https://github.com/advisories/GHSA-q7qp-rjg7-q26m)).
-- `node-forge` 1.4.0 → 1.4.2, scoped to `@bitwarden/cli` (same major; the CLI
+- `node-forge` 1.4.0 → 1.4.3, scoped to `@bitwarden/cli` (same major; the CLI
   uses node-forge for AES decryption, HMAC and hashes). This removes the high
   advisories fixed in 1.4.1
   ([GHSA-7wch-p9px-956x](https://github.com/advisories/GHSA-7wch-p9px-956x),
@@ -610,16 +611,26 @@ targeted npm `overrides` for the fixable findings:
   [GHSA-8hrf-8g6f-7xwp](https://github.com/advisories/GHSA-8hrf-8g6f-7xwp),
   [GHSA-hqq3-7jhf-c5jx](https://github.com/advisories/GHSA-hqq3-7jhf-c5jx),
   [GHSA-5x38-2vff-x55p](https://github.com/advisories/GHSA-5x38-2vff-x55p))
-  and takes 1.4.2 out of the `<= 1.4.0` range of
+  and takes 1.4.3 out of the `<= 1.4.0` range of
   [GHSA-86w9-cpqp-85rv](https://github.com/advisories/GHSA-86w9-cpqp-85rv), so
   its former exception in [`.audit-allowlist.json`](.audit-allowlist.json) is
-  gone.
+  gone. Version 1.4.3 is also outside the `<= 1.4.2` range of the 2026-11-04
+  advisories, including the high-severity `nameConstraints` advisory
+  [GHSA-3cc4-3294-vgjf](https://github.com/advisories/GHSA-3cc4-3294-vgjf).
 - `tmp` 0.0.33 → 0.2.7, scoped to `external-editor`, which only calls
   `tmpNameSync`. This clears the affected `tmp`, `external-editor`, and
   `inquirer` entries.
+- `ws` 8.22.0 → 8.23.1, for the `jsdom` 26.1.0 dependency of `@bitwarden/cli`
+  (`^8.18.0` already allows 8.23.x; a `jsdom` major bump is not required).
+  This removes the high-severity unbounded pong DoS
+  ([GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)),
+  fixed in 8.23.0.
 
-On 2026-11-02, with these overrides, `npm audit --package-lock-only` in
-`docker/bw` reports **0 vulnerabilities**, and the audit allowlist is empty.
+The audit allowlist stays empty. The root app also forces `cross-spawn` to
+`^7.1.1` (resolved 7.1.2) so `eslint`'s `^7.0.6` range cannot stay on 7.0.6
+([GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m),
+[GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh),
+[GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f)).
 The overrides pin versions outside the CLI's exact dependency pins, so
 validate the vault service end to end (login, unlock, item creation in the
 target collection through `bw serve`) after every change to `docker/bw`,

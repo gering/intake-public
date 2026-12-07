@@ -23,6 +23,11 @@
 - `.github/workflows` is changed only by Oskar (dev apps cannot push them); send workflow changes to Oskar as a patch or proposal.
 - A merge-ready notice names the full approved head SHA.
 
+## Review
+
+- Review step: run the PR's new or changed tests against the previous head or the base (`origin/main`, or an exported snapshot) and record that they fail there and pass on the new head. This shows each fix is actually covered.
+- After a force-push or rewritten commits, run `git range-diff <base>..<old-head> <base>..<new-head>`. If a heavily expanded commit does not pair, rerun with a higher `--creation-factor`.
+
 ## Claude Code
 
 - Use the `claude-api` skill only for code that uses the Anthropic SDK, not for other APIs.

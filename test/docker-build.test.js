@@ -255,13 +255,21 @@ test('bw installs integrity-locked CLI dependencies without lifecycle scripts', 
   const multerVersion = manifest.overrides['@bitwarden/cli'].multer;
   const forgeVersion = manifest.overrides['@bitwarden/cli']['node-forge'];
   const tmpVersion = manifest.overrides['external-editor'].tmp;
-  for (const version of [cliVersion, multerVersion, forgeVersion, tmpVersion])
+  const wsVersion = manifest.overrides.ws;
+  for (const version of [
+    cliVersion,
+    multerVersion,
+    forgeVersion,
+    tmpVersion,
+    wsVersion,
+  ])
     assert.match(version, /^\d+\.\d+\.\d+$/);
   assert.equal(manifest.private, true);
   assert.deepEqual(manifest.dependencies, { '@bitwarden/cli': cliVersion });
   assert.deepEqual(manifest.overrides, {
     '@bitwarden/cli': { multer: multerVersion, 'node-forge': forgeVersion },
     'external-editor': { tmp: tmpVersion },
+    ws: wsVersion,
   });
   assert.equal(lock.lockfileVersion, 3);
   assert.deepEqual(lock.packages[''].dependencies, manifest.dependencies);
@@ -272,6 +280,7 @@ test('bw installs integrity-locked CLI dependencies without lifecycle scripts', 
   assert.equal(lock.packages['node_modules/multer'].version, multerVersion);
   assert.equal(lock.packages['node_modules/node-forge'].version, forgeVersion);
   assert.equal(lock.packages['node_modules/tmp'].version, tmpVersion);
+  assert.equal(lock.packages['node_modules/ws'].version, wsVersion);
   for (const [path, entry] of Object.entries(lock.packages)) {
     if (!path) continue;
     assert.match(entry.resolved, /^https:\/\/registry\.npmjs\.org\//);
@@ -304,7 +313,7 @@ test('app installs the reviewed bundled SQLite prebuilds and smoke-tests loading
   const sqlite = lock.packages['node_modules/better-sqlite3'];
   assert.equal(
     sqlite.version,
-    '13.0.3',
+    '13.2.0',
     'Recheck bundled prebuilds and Node-API/glibc compatibility on upgrades',
   );
   assert.deepEqual(sqlite.dependencies, { 'node-addon-api': '^8.0.0' });
